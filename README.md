@@ -1,6 +1,6 @@
 # DOP: a desktop for the OnePlus 13
 
-DOP turns a OnePlus 13 into a Windows 11 style desktop on a USB-C monitor, or in a window on a computer. It has a taskbar, Start menu, app windows, File Explorer and its own settings.
+DOP turns a OnePlus 13 into a desktop style environment on a USB-C monitor, or in a window on a computer. It has a taskbar, Start menu, app windows, File Explorer and its own settings.
 
 > [!WARNING]
 > **Made only for the OnePlus 13 so far, and tested for only a few days.**
