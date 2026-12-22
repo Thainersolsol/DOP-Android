@@ -1,0 +1,40 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+  <uses-permission android:name="android.permission.WAKE_LOCK"/>
+  <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage"/>
+  <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission"/>
+  <application android:label="@string/app_name" android:icon="@drawable/ic_app" android:theme="@style/Phone" android:allowBackup="false">
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+    <activity android:name=".DesktopActivity" android:exported="false" android:theme="@style/Desk" android:launchMode="singleInstance"
+      android:excludeFromRecents="true" android:taskAffinity="app.op13.desktop.desk" android:resizeableActivity="true"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen"/>
+    <activity android:name=".ControlActivity" android:exported="false" android:launchMode="singleTask" android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+      android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation|uiMode"/>
+    <activity android:name=".FilesActivity" android:exported="false" android:label="File Explorer" android:icon="@drawable/ic_files" android:theme="@style/Tool" android:taskAffinity="app.op13.desktop.files" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen"/>
+    <activity android:name=".NotepadActivity" android:exported="false" android:label="Notepad" android:icon="@drawable/ic_notepad" android:theme="@style/Tool" android:taskAffinity="app.op13.desktop.notepad" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen"/>
+    <activity android:name=".PersonalizeActivity" android:exported="false" android:label="DOP Settings" android:icon="@drawable/ic_settings" android:launchMode="singleTask" android:theme="@style/Tool" android:taskAffinity="app.op13.desktop.look" android:resizeableActivity="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen"/>
+    <activity android:name=".PhoneActivity" android:exported="false" android:label="Phone" android:icon="@drawable/ic_phone" android:launchMode="singleTask" android:theme="@style/Tool" android:taskAffinity="app.op13.desktop.phone" android:resizeableActivity="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen"/>
+    <provider android:name=".ShareProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true"/>
+    <service android:name=".DesktopService" android:exported="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Shows the desktop taskbar on a connected monitor"/>
+    </service>
+    <service android:name=".NotifListener" android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+    </service>
+    <receiver android:name=".BootReceiver" android:exported="false">
+      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
+    </receiver>
+    <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:exported="true" android:multiprocess="false" android:enabled="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
+    <provider android:name=".HelperProvider" android:authorities="${applicationId}.helper" android:exported="true"/>
+  </application>
+</manifest>

@@ -1,0 +1,19 @@
+# Builds
+build/
+.gradle/
+.kotlin/
+DOP Viewer.app/
+DOP Viewer for PC/
+# This computer only
+local.properties
+.DS_Store
+.idea/
+*.iml
+# Never publish
+*.jks
+*.keystore
+*.p12
+*.pem
+.env*
+# Old versions
+backups/

@@ -1,0 +1,34 @@
+DOP Viewer: your phone's DOP desktop in a window on a PC
+
+WHAT YOU NEED
+- Microsoft Edge or Google Chrome on the PC (Windows already has Edge).
+- USB debugging turned on in the phone's Developer options.
+- DOP and Shizuku on the phone.
+- Google's ADB: put the "platform-tools" folder next to the program. Download it from
+  https://developer.android.com/tools/releases/platform-tools
+
+START
+1. Connect the phone with a USB cable and unlock it.
+2. Windows: copy this whole folder to the PC, then open "DOP Viewer.exe".
+   Linux: copy this whole folder, open a terminal in it and run:  ./install-linux.sh
+   After that, start "DOP Viewer" from the applications menu.
+3. The first time, the phone asks "Allow USB debugging?". Tap Allow.
+
+Windows may show "Windows protected your PC", because the program has no paid signature.
+Choose "More info", then "Run anyway".
+
+USE
+- F11 is full screen. In full screen the Windows key and Alt + Tab work on the desktop too.
+  To leave full screen, press F11, or hold Esc.
+- Choose the screen size on the start page. If the desktop is open, close the window and open it again.
+- Close the viewer on one computer before you use it on another, or before you connect a monitor.
+
+IF IT DOES NOT CONNECT
+- "No phone found": try another cable or USB port, and choose "File transfer" on the phone.
+  On Windows, install OnePlus's or Google's USB driver if the phone is still not found.
+- Linux "does not allow access to the phone": on Ubuntu or Debian run
+      sudo apt install android-sdk-platform-tools-common
+  then unplug the phone and connect it again.
+- "DOP did not answer": open DOP on the phone and check that Window control works.
+
+The program only talks to the phone over the cable, and its page can only be opened on this computer.

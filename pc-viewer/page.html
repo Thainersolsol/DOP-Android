@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DOP</title><meta name="viewport" content="width=device-width"><link rel="icon" href="/icon.png?k={{KEY}}">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:#e8edf5}
+canvas{position:fixed;inset:0;margin:auto;max-width:100%;max-height:100%;cursor:default;touch-action:none}
+#keys{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none}
+#card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 40%,#17376f,#071430)}
+#card[hidden]{display:none}#card img{width:96px}#card p{margin:0;max-width:34em;text-align:center;padding:0 20px;min-height:1.5em}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+button,select{font:inherit;color:#fff;background:#ffffff1f;border:1px solid #ffffff3a;border-radius:6px;padding:7px 16px}button{background:#0a6ed8;border-color:#0a6ed8;cursor:pointer}option{color:#000}
+button:focus-visible,select:focus-visible{outline:2px solid #6fd3ff;outline-offset:2px}small{color:#aebbd0;text-align:center;max-width:46em;padding:0 20px}
+</style></head><body>
+<canvas id="c" width="1920" height="1080" aria-label="DOP desktop"></canvas>
+<textarea id="keys" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Keyboard input for the desktop"></textarea>
+<div id="card"><img src="/icon.png?k={{KEY}}" alt=""><p id="msg" role="status">Connecting…</p>
+<div class="row"><label for="size">Screen</label><select id="size"><option value="1920,1080,160">1920 × 1080</option><option value="2560,1440,213">2560 × 1440</option><option value="1600,900,160">1600 × 900 (bigger text)</option><option value="3440,1440,213">3440 × 1440 (ultrawide)</option></select><button id="go">Connect</button></div>
+<small>F11 is full screen. In full screen the Windows key and Alt + Tab work on the desktop too. To leave it, press F11, or hold Esc.</small></div>
+<script>
+const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d',{alpha:false,desynchronized:true}),keys=$('keys'),card=$('card'),msg=$('msg'),sizeSel=$('size');
+let sock=null,on=false,dec=null,head=null,ready=false,stamp=0;
+try{const s=localStorage.size;if(s&&[...sizeSel.options].some(o=>o.value===s))sizeSel.value=s}catch{}
+function tell(t,again){msg.textContent=t;card.hidden=false;$('go').hidden=!again}
+function start(){
+  if(sock){sock.onclose=null;sock.close()}
+  if(!('VideoDecoder'in window)){tell('This browser can’t show the picture. Install a current Microsoft Edge or Google Chrome.',false);return}
+  on=false;reset();tell('Connecting…',false);try{localStorage.size=sizeSel.value}catch{}
+  const [w,h,dpi]=sizeSel.value.split(',').map(Number);resize(w,h);
+  const s=sock=new WebSocket('ws://'+location.host+'/ws?k={{KEY}}');s.binaryType='arraybuffer';
+  s.onopen=()=>s.send(JSON.stringify({W:w,H:h,Dpi:dpi}));
+  s.onmessage=e=>{if(typeof e.data==='string'){const m=JSON.parse(e.data);if(m.kind==='status')tell(m.text,false);else if(m.kind==='error'){on=false;tell(m.text,true)}else on=true}
+    else{const b=new Uint8Array(e.data);if(b[0]===1){const v=new DataView(e.data);reset();resize(v.getInt32(1),v.getInt32(5))}else video(b.subarray(1))}};
+  s.onclose=()=>{on=false;tell('The connection ended.',true)};
+}
+function resize(w,h){c.width=w;c.height=h}
+function reset(){if(dec&&dec.state!=='closed')dec.close();dec=null;head=null;ready=false}
+function video(d){
+  let key=false,conf=false,sps=-1;
+  for(let i=0;i+4<d.length&&i<400;i++)if(d[i]===0&&d[i+1]===0&&d[i+2]===1){const t=d[i+3]&31;if(t===7){conf=true;if(sps<0)sps=i+4}if(t===5)key=true;if(t===1||t===5)break}
+  if(sps>=0){const name='avc1.'+[0,1,2].map(n=>d[sps+n].toString(16).padStart(2,'0')).join('');
+    if(!dec||dec.state==='closed'||dec.name!==name){if(dec&&dec.state!=='closed')dec.close();dec=new VideoDecoder({output:f=>{if(f.displayWidth!==c.width||f.displayHeight!==c.height)resize(f.displayWidth,f.displayHeight);g.drawImage(f,0,0);f.close();if(!card.hidden&&on){card.hidden=true;keys.focus()}},error:e=>{console.error(e);reset();tell('The picture could not be shown: '+e.message,true)}});dec.name=name;dec.configure({codec:name,optimizeForLatency:true})}}
+  if(conf&&!key){head=d.slice();return}
+  if(!dec||(!ready&&!key))return;
+  let data=d;if(key&&head){data=new Uint8Array(head.length+d.length);data.set(head);data.set(d,head.length)}
+  ready=true;dec.decode(new EncodedVideoChunk({type:key?'key':'delta',timestamp:stamp+=16666,data}));
+}
+// ----- input: the same small messages the Mac viewer sends
+function put(n,f){if(!on||!sock||sock.readyState!==1)return;const b=new ArrayBuffer(n);f(new DataView(b));sock.send(b)}
+const move=(x,y)=>put(9,v=>{v.setUint8(0,1);v.setFloat32(1,x);v.setFloat32(5,y)}),button=(b,d)=>put(6,v=>{v.setUint8(0,2);v.setInt32(1,b);v.setUint8(5,d?1:0)}),
+ scroll=(h,w)=>put(9,v=>{v.setUint8(0,3);v.setFloat32(1,h);v.setFloat32(5,w)}),key=(k,d,m,r)=>put(14,v=>{v.setUint8(0,4);v.setInt32(1,k);v.setUint8(5,d?1:0);v.setInt32(6,m);v.setInt32(10,r)}),
+ text=t=>{const u=new TextEncoder().encode(t);if(u.length<60000)put(3+u.length,v=>{v.setUint8(0,5);v.setUint16(1,u.length);u.forEach((x,i)=>v.setUint8(3+i,x))})};
+function place(e){const r=c.getBoundingClientRect();move(Math.max(0,Math.min(c.width-1,(e.clientX-r.left)*c.width/r.width)),Math.max(0,Math.min(c.height-1,(e.clientY-r.top)*c.height/r.height)))}
+const B=[1,4,2,8,16];
+c.addEventListener('pointermove',place);
+c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);keys.focus()}); // cancelling this event would also cancel mousedown and mouseup
+c.addEventListener('mousedown',e=>{e.preventDefault();place(e);button(B[e.button],true)});addEventListener('mouseup',e=>{if(!on)return;e.preventDefault();place(e);button(B[e.button],false)});
+addEventListener('contextmenu',e=>e.preventDefault());
+c.addEventListener('wheel',e=>{e.preventDefault();const k=e.deltaMode===1?1/3:e.deltaMode===2?3:1/100;scroll(e.deltaX*k,-e.deltaY*k)},{passive:false});
+const K={Enter:66,NumpadEnter:160,Backspace:67,Tab:61,Space:62,Escape:111,Delete:112,Insert:124,Home:122,End:123,PageUp:92,PageDown:93,ArrowUp:19,ArrowDown:20,ArrowLeft:21,ArrowRight:22,Minus:69,Equal:70,BracketLeft:71,BracketRight:72,Backslash:73,IntlBackslash:73,Semicolon:74,Quote:75,Backquote:68,Comma:55,Period:56,Slash:76,ShiftLeft:59,ShiftRight:60,ControlLeft:113,ControlRight:114,AltLeft:57,AltRight:58,MetaLeft:117,MetaRight:118,ContextMenu:82,CapsLock:115};
+for(let i=0;i<26;i++)K['Key'+String.fromCharCode(65+i)]=29+i;for(let i=0;i<10;i++){K['Digit'+i]=7+i;K['Numpad'+i]=7+i}for(let i=1;i<13;i++)K['F'+i]=130+i;
+const held=new Set(),meta=e=>(e.shiftKey?0x41:0)|(e.altKey?0x12:0)|(e.ctrlKey?0x3000:0)|(e.metaKey?0x30000:0)|(e.getModifierState('CapsLock')?0x100000:0);
+async function full(){if(document.fullscreenElement){document.exitFullscreen();return}try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await navigator.keyboard?.lock?.()}catch{}keys.focus()}
+addEventListener('keydown',e=>{
+  if(e.code==='F11'){e.preventDefault();if(!e.repeat)full();return}
+  if(!on||!card.hidden)return;
+  const gr=e.getModifierState('AltGraph'),mods=(e.ctrlKey||e.altKey||e.metaKey)&&!gr;
+  if(e.isComposing||e.key==='Dead'||e.key==='Process'||(!mods&&[...e.key].length===1&&e.code!=='Space'))return; // typed text arrives through the hidden field, with the computer's own layout
+  const k=K[e.code];e.preventDefault();if(k===undefined)return;held.add(e.code);key(k,true,meta(e),e.repeat?1:0)});
+addEventListener('keyup',e=>{if(held.delete(e.code)){e.preventDefault();key(K[e.code],false,meta(e),0)}});
+const flush=()=>{if(keys.value){text(keys.value);keys.value=''}};keys.addEventListener('input',e=>{if(!e.isComposing)flush()});keys.addEventListener('compositionend',()=>setTimeout(flush));
+function letGo(){held.forEach(k=>key(K[k],false,0,0));held.clear();[1,2,4].forEach(b=>button(b,false))}
+addEventListener('blur',letGo);keys.addEventListener('blur',()=>{if(on&&card.hidden)setTimeout(()=>keys.focus())});
+$('go').onclick=start;sizeSel.onchange=start;start();
+</script></body></html>
